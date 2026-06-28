@@ -58,7 +58,7 @@ function NavBtn({ icon: Icon, label, active, onClick }: {
 }) {
   return (
     <button className={`nav-btn ${active ? 'active' : ''}`} onClick={onClick}>
-      <Icon size={21} />
+      <span className="ni"><Icon size={21} /></span>
       {label}
     </button>
   );

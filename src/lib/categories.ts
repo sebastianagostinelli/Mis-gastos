@@ -27,6 +27,15 @@ export const CATEGORIES: Record<CategoryId, CategoryMeta> = {
 
 export const CATEGORY_LIST = Object.values(CATEGORIES);
 
-export function fmt(n: number): string {
-  return 'S/ ' + n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const RATE_USD_PEN = 3.75;
+
+/** Formatea un monto con el símbolo correcto según su moneda. */
+export function fmt(n: number, currency: string = 'PEN'): string {
+  const symbol = currency === 'USD' ? 'US$ ' : 'S/ ';
+  return symbol + n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** Convierte a soles para poder sumar gastos de distintas monedas. */
+export function toPEN(n: number, currency: string = 'PEN'): number {
+  return currency === 'USD' ? n * RATE_USD_PEN : n;
 }

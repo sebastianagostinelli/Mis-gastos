@@ -109,7 +109,7 @@ export default function Dashboard({ go }: { go: (s: string) => void }) {
                     {c.label} · {e.source === 'email' ? '📧' : e.source === 'scan' ? '📸' : '✏️'}
                   </div>
                 </div>
-                <div style={{ fontWeight: 700, fontSize: 14 }}>-{fmt(e.amount)}</div>
+                <div style={{ fontWeight: 700, fontSize: 14 }}>-{fmt(e.amount, e.currency)}</div>
               </div>
             );
           })}

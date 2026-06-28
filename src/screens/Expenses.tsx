@@ -71,7 +71,7 @@ export default function Expenses({ toast }: { toast: (m: string) => void }) {
                   {' · '}{c.label}{' · '}{e.source === 'email' ? '📧 Email' : e.source === 'scan' ? '📸 Escaneo' : '✏️ Manual'}
                 </div>
               </div>
-              <div style={{ fontWeight: 700, fontSize: 15 }}>-{fmt(e.amount)}</div>
+              <div style={{ fontWeight: 700, fontSize: 15 }}>-{fmt(e.amount, e.currency)}</div>
               <Trash2 size={17} color="var(--ink-3)" style={{ cursor: 'pointer' }} onClick={() => deleteExpense(e.id)} />
             </div>
           );

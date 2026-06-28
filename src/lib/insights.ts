@@ -1,5 +1,5 @@
 import type { AppState, CategoryId } from './types';
-import { CATEGORIES, fmt } from './categories';
+import { CATEGORIES, fmt, toPEN } from './categories';
 
 export interface Insight {
   id: string;
@@ -18,12 +18,12 @@ function monthExpenses(s: AppState) {
 
 export function spentByCategory(s: AppState): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const e of monthExpenses(s)) out[e.category] = (out[e.category] || 0) + e.amount;
+  for (const e of monthExpenses(s)) out[e.category] = (out[e.category] || 0) + toPEN(e.amount, e.currency);
   return out;
 }
 
 export function totalSpent(s: AppState): number {
-  return monthExpenses(s).reduce((a, e) => a + e.amount, 0);
+  return monthExpenses(s).reduce((a, e) => a + toPEN(e.amount, e.currency), 0);
 }
 
 /** Genera sugerencias inteligentes basadas en patrones de gasto. */

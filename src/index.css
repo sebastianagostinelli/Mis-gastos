@@ -16,10 +16,10 @@
   --amber-soft: #fdf2dc;
   --blue: #2f7ee0;
   --blue-soft: #e7f0fc;
-  --radius: 18px;
-  --radius-sm: 12px;
-  --shadow: 0 1px 2px rgba(20,21,26,.04), 0 8px 24px rgba(20,21,26,.06);
-  --shadow-lg: 0 12px 40px rgba(108,92,231,.22);
+  --radius: 20px;
+  --radius-sm: 14px;
+  --shadow: 0 1px 2px rgba(20,21,26,.03), 0 6px 20px rgba(20,21,26,.05);
+  --shadow-lg: 0 14px 44px rgba(108,92,231,.28);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
@@ -41,7 +41,7 @@ input, select { font-family: inherit; }
   box-shadow: 0 0 60px rgba(0,0,0,.08);
 }
 
-.screen { flex: 1; overflow-y: auto; padding: 0 18px 110px; }
+.screen { flex: 1; overflow-y: auto; padding: 0 18px 128px; }
 .screen::-webkit-scrollbar { width: 0; }
 
 .topbar {
@@ -91,27 +91,33 @@ input, select { font-family: inherit; }
 .field input:focus, .field select:focus { border-color: var(--violet); background: #fff; }
 
 .bottom-nav {
-  position: sticky; bottom: 0;
-  max-width: 440px; margin: 0 auto;
-  display: flex; justify-content: space-around;
-  background: rgba(255,255,255,.92);
-  backdrop-filter: blur(12px);
-  border-top: 1px solid var(--border);
-  padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+  position: sticky; bottom: 16px; z-index: 20;
+  margin: 0 16px;
+  display: flex; justify-content: space-around; align-items: center;
+  background: rgba(255,255,255,.96);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  border-radius: 26px;
+  box-shadow: 0 10px 34px rgba(20,21,26,.16);
+  padding: 9px 6px calc(9px + env(safe-area-inset-bottom));
 }
 .nav-btn {
-  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
-  padding: 6px; color: var(--ink-3); font-size: 10px; font-weight: 600;
-  position: relative;
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 6px 0; color: var(--ink-3); font-size: 10px; font-weight: 600;
+  position: relative; transition: color .15s;
 }
+.nav-btn .ni { display: flex; align-items: center; justify-content: center; width: 40px; height: 26px; border-radius: 13px; transition: background .15s; }
 .nav-btn.active { color: var(--violet); }
+.nav-btn.active .ni { background: var(--violet-soft); }
 .nav-fab {
-  width: 52px; height: 52px; border-radius: 50%;
+  width: 54px; height: 54px; border-radius: 18px;
   background: var(--violet); color: #fff;
   display: flex; align-items: center; justify-content: center;
-  margin-top: -22px; box-shadow: var(--shadow-lg);
-  border: 4px solid var(--bg);
+  margin-top: -26px; box-shadow: var(--shadow-lg);
+  border: 4px solid #fff;
+  transition: transform .1s;
 }
+.nav-fab:active { transform: scale(.94); }
 
 .row { display: flex; align-items: center; }
 .between { justify-content: space-between; }
