@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StoreProvider } from './lib/store';
+import { StoreProvider, useStore } from './lib/store';
+import Login from './screens/Login';
 import Dashboard from './screens/Dashboard';
 import Budget from './screens/Budget';
 import Expenses from './screens/Expenses';
@@ -12,6 +13,7 @@ import { Home, Wallet, ScanLine, ListChecks, Trophy } from 'lucide-react';
 type Screen = 'home' | 'budget' | 'expenses' | 'scan' | 'insights' | 'rewards' | 'profile';
 
 function Shell() {
+  const { session, ready } = useStore();
   const [screen, setScreen] = useState<Screen>('home');
   const [toastMsg, setToastMsg] = useState('');
 
@@ -20,6 +22,11 @@ function Shell() {
     setTimeout(() => setToastMsg(''), 2200);
   };
   const go = (s: string) => setScreen(s as Screen);
+
+  if (!ready) {
+    return <div className="app-frame" style={{ alignItems: 'center', justifyContent: 'center', color: 'var(--ink-3)' }}>Cargando…</div>;
+  }
+  if (!session) return <Login />;
 
   return (
     <div className="app-frame">

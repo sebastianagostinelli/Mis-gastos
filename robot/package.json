@@ -1,0 +1,11 @@
+{
+  "name": "gastos-robot",
+  "private": true,
+  "type": "module",
+  "description": "Robot que lee el correo por IMAP y guarda los gastos en Supabase",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "imapflow": "^1.0.164",
+    "mailparser": "^3.7.1"
+  }
+}

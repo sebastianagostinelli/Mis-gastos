@@ -1,18 +1,18 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from './supabase';
 import type { AppState, Expense, Budget, CategoryId } from './types';
 
-const KEY = 'gastos-mvp-state';
+const KEY = 'gastos-mvp-settings';
 
-function daysAgo(n: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return d.toISOString();
-}
+/** Ajustes personales (salario, presupuestos, puntos) viven en el dispositivo.
+ *  Los gastos viven en la nube (Supabase) para sincronizar con el robot del correo. */
+type Settings = Pick<AppState, 'salary' | 'budgets' | 'emailConnected' | 'emailAddress' | 'points' | 'savingsGoal'>;
 
-const DEMO: AppState = {
+const DEFAULT_SETTINGS: Settings = {
   salary: 4500,
-  emailConnected: true,
-  emailAddress: 'sagostinelli@gmail.com',
+  emailConnected: false,
+  emailAddress: '',
   points: 350,
   savingsGoal: 900,
   budgets: [
@@ -23,66 +23,141 @@ const DEMO: AppState = {
     { category: 'entertainment', limit: 250 },
     { category: 'home', limit: 600 },
   ],
-  expenses: [
-    { id: '1', amount: 89.90, currency: 'PEN', merchant: 'Rappi', category: 'food', date: daysAgo(1), source: 'email' },
-    { id: '2', amount: 32.50, currency: 'PEN', merchant: 'Uber', category: 'transport', date: daysAgo(1), source: 'email' },
-    { id: '3', amount: 44.90, currency: 'PEN', merchant: 'Netflix', category: 'services', date: daysAgo(2), source: 'email' },
-    { id: '4', amount: 26.90, currency: 'PEN', merchant: 'Spotify', category: 'services', date: daysAgo(2), source: 'email' },
-    { id: '5', amount: 248.00, currency: 'PEN', merchant: 'Plaza Vea', category: 'food', date: daysAgo(3), source: 'scan' },
-    { id: '6', amount: 180.00, currency: 'PEN', merchant: 'Saga Falabella', category: 'shopping', date: daysAgo(4), source: 'email' },
-    { id: '7', amount: 55.00, currency: 'PEN', merchant: 'Primax', category: 'transport', date: daysAgo(5), source: 'scan' },
-    { id: '8', amount: 120.00, currency: 'PEN', merchant: 'Inkafarma', category: 'health', date: daysAgo(6), source: 'email' },
-    { id: '9', amount: 38.00, currency: 'PEN', merchant: 'Cineplanet', category: 'entertainment', date: daysAgo(7), source: 'email' },
-    { id: '10', amount: 65.50, currency: 'PEN', merchant: 'KFC', category: 'food', date: daysAgo(8), source: 'scan' },
-    { id: '11', amount: 320.00, currency: 'PEN', merchant: 'Sodimac', category: 'home', date: daysAgo(10), source: 'email' },
-    { id: '12', amount: 79.90, currency: 'PEN', merchant: 'Claro', category: 'services', date: daysAgo(12), source: 'email' },
-  ],
 };
 
-const EMPTY: AppState = {
-  salary: 0, expenses: [], budgets: [], emailConnected: false,
-  emailAddress: '', points: 0, savingsGoal: 0,
-};
+function daysAgo(n: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d.toISOString();
+}
+
+const DEMO_EXPENSES: Omit<Expense, 'id'>[] = [
+  { amount: 89.90, currency: 'PEN', merchant: 'Rappi', category: 'food', date: daysAgo(1), source: 'email' },
+  { amount: 32.50, currency: 'PEN', merchant: 'Uber', category: 'transport', date: daysAgo(1), source: 'email' },
+  { amount: 44.90, currency: 'PEN', merchant: 'Netflix', category: 'services', date: daysAgo(2), source: 'email' },
+  { amount: 26.90, currency: 'PEN', merchant: 'Spotify', category: 'services', date: daysAgo(2), source: 'email' },
+  { amount: 248.00, currency: 'PEN', merchant: 'Plaza Vea', category: 'food', date: daysAgo(3), source: 'scan' },
+  { amount: 180.00, currency: 'PEN', merchant: 'Saga Falabella', category: 'shopping', date: daysAgo(4), source: 'email' },
+  { amount: 120.00, currency: 'PEN', merchant: 'Inkafarma', category: 'health', date: daysAgo(6), source: 'email' },
+  { amount: 320.00, currency: 'PEN', merchant: 'Sodimac', category: 'home', date: daysAgo(10), source: 'email' },
+];
 
 interface Store {
   state: AppState;
-  addExpense: (e: Omit<Expense, 'id'>) => void;
-  deleteExpense: (id: string) => void;
+  session: Session | null;
+  ready: boolean;
+  addExpense: (e: Omit<Expense, 'id'>) => Promise<void>;
+  deleteExpense: (id: string) => Promise<void>;
+  refresh: () => Promise<void>;
   setSalary: (n: number) => void;
   setBudgets: (b: Budget[]) => void;
   setBudget: (cat: CategoryId, limit: number) => void;
   setSavingsGoal: (n: number) => void;
   connectEmail: (addr: string) => void;
   addPoints: (n: number) => void;
-  loadDemo: () => void;
-  reset: () => void;
+  loadDemo: () => Promise<void>;
+  signIn: (email: string, pass: string) => Promise<string | null>;
+  signUp: (email: string, pass: string) => Promise<string | null>;
+  signOut: () => Promise<void>;
 }
 
 const Ctx = createContext<Store | null>(null);
 
-export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AppState>(() => {
-    const saved = localStorage.getItem(KEY);
-    return saved ? JSON.parse(saved) : DEMO;
-  });
+function loadSettings(): Settings {
+  const saved = localStorage.getItem(KEY);
+  return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS;
+}
 
-  useEffect(() => { localStorage.setItem(KEY, JSON.stringify(state)); }, [state]);
+interface DBExpense {
+  id: string; amount: number; currency: string; merchant: string;
+  category: string; email_date: string | null; created_at: string;
+  source: string; description: string | null;
+}
+
+function fromDB(r: DBExpense): Expense {
+  return {
+    id: r.id,
+    amount: Number(r.amount),
+    currency: r.currency || 'PEN',
+    merchant: r.merchant || 'Comercio',
+    category: (r.category as CategoryId) || 'other',
+    date: r.email_date || r.created_at,
+    source: (r.source as Expense['source']) || 'manual',
+    note: r.description || undefined,
+  };
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useState<Settings>(loadSettings);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => { localStorage.setItem(KEY, JSON.stringify(settings)); }, [settings]);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  const refresh = async () => {
+    const { data } = await supabase
+      .from('expenses').select('*')
+      .order('email_date', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false });
+    if (data) setExpenses((data as DBExpense[]).map(fromDB));
+  };
+
+  useEffect(() => {
+    if (session) refresh();
+    else setExpenses([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.user?.id]);
+
+  const state: AppState = { ...settings, expenses };
 
   const store: Store = {
-    state,
-    addExpense: (e) => setState(s => ({ ...s, expenses: [{ ...e, id: crypto.randomUUID() }, ...s.expenses] })),
-    deleteExpense: (id) => setState(s => ({ ...s, expenses: s.expenses.filter(x => x.id !== id) })),
-    setSalary: (n) => setState(s => ({ ...s, salary: n })),
-    setBudgets: (b) => setState(s => ({ ...s, budgets: b })),
-    setBudget: (cat, limit) => setState(s => {
-      const others = s.budgets.filter(b => b.category !== cat);
-      return { ...s, budgets: [...others, { category: cat, limit }] };
-    }),
-    setSavingsGoal: (n) => setState(s => ({ ...s, savingsGoal: n })),
-    connectEmail: (addr) => setState(s => ({ ...s, emailConnected: true, emailAddress: addr })),
-    addPoints: (n) => setState(s => ({ ...s, points: s.points + n })),
-    loadDemo: () => setState(DEMO),
-    reset: () => setState(EMPTY),
+    state, session, ready,
+    addExpense: async (e) => {
+      if (!session) return;
+      const { data } = await supabase.from('expenses').insert({
+        user_id: session.user.id,
+        amount: e.amount, currency: e.currency, merchant: e.merchant,
+        category: e.category, description: e.note ?? null,
+        email_date: e.date, source: e.source,
+      }).select().single();
+      if (data) setExpenses(prev => [fromDB(data as DBExpense), ...prev]);
+    },
+    deleteExpense: async (id) => {
+      setExpenses(prev => prev.filter(x => x.id !== id));
+      await supabase.from('expenses').delete().eq('id', id);
+    },
+    refresh,
+    setSalary: (n) => setSettings(s => ({ ...s, salary: n })),
+    setBudgets: (b) => setSettings(s => ({ ...s, budgets: b })),
+    setBudget: (cat, limit) => setSettings(s => ({ ...s, budgets: [...s.budgets.filter(b => b.category !== cat), { category: cat, limit }] })),
+    setSavingsGoal: (n) => setSettings(s => ({ ...s, savingsGoal: n })),
+    connectEmail: (addr) => setSettings(s => ({ ...s, emailConnected: true, emailAddress: addr })),
+    addPoints: (n) => setSettings(s => ({ ...s, points: s.points + n })),
+    loadDemo: async () => {
+      if (!session) return;
+      const rows = DEMO_EXPENSES.map(e => ({
+        user_id: session.user.id, amount: e.amount, currency: e.currency,
+        merchant: e.merchant, category: e.category, email_date: e.date, source: e.source,
+      }));
+      await supabase.from('expenses').insert(rows);
+      await refresh();
+    },
+    signIn: async (email, pass) => {
+      const { error } = await supabase.auth.signInWithPassword({ email, password: pass });
+      return error ? error.message : null;
+    },
+    signUp: async (email, pass) => {
+      const { error } = await supabase.auth.signUp({ email, password: pass });
+      return error ? error.message : null;
+    },
+    signOut: async () => { await supabase.auth.signOut(); },
   };
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
@@ -94,7 +169,6 @@ export function useStore() {
   return c;
 }
 
-/** Regla 50/30/20: necesidades / gustos / ahorro. */
 export function suggestBudgets(salary: number): Budget[] {
   const needs = salary * 0.5;
   const wants = salary * 0.3;
