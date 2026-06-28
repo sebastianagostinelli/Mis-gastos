@@ -23,8 +23,8 @@ jobs:
       - name: Run email sync
         working-directory: robot
         env:
-          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_USER: ${{ secrets.EMAIL }}
+          APP_EMAIL: ${{ secrets.EMAIL }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          APP_EMAIL: ${{ secrets.APP_EMAIL }}
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
         run: node sync.mjs
